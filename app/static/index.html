@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Print Center</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/></svg> Home Print Center</h1>
+  <div class="header-right">
+    <span id="conn-state" class="badge">connecting…</span>
+    <button id="theme-toggle" title="Toggle light/dark" aria-label="Change theme">◐</button>
+  </div>
+</header>
+
+<main>
+  <section class="card destination">
+    <label>Printer <select id="printer" disabled><option>Loading queues…</option></select></label>
+    <span id="device-note" class="muted" role="status"></span>
+  </section>
+  <section class="card phone" id="iphone">
+    <details id="phone-guide">
+      <summary>Print to Home <span>iPhone setup</span></summary>
+      <p>Connect to Tailscale. In <b>Shortcuts</b>, tap <b>+</b> and name the shortcut <b>Print to Home</b>.
+        Tap <b>ⓘ</b> in the editor toolbar and enable <b>Show in Share Sheet</b>. Accept Images, PDFs and Files. Tap <b>Done</b>.</p>
+      <p><b>Add these four actions in order</b></p>
+      <ol>
+        <li><b>Make PDF</b> — choose <b>Shortcut Input</b>.</li>
+        <li><b>URL</b> — add this as a separate action. Paste the address below into it.
+          <input id="phone-url" aria-label="Shortcut upload URL" readonly>
+          <button class="small" type="button" id="phone-copy">Copy address</button>
+          <span id="phone-hint" role="status"></span>
+        </li>
+        <li><b>Get Contents of URL</b> — use the <b>URL</b> from step 2. Expand the action, set <b>Method → POST</b> and add one header.
+          <dl><dt>Key</dt><dd>X-Requested-With</dd><dt>Value</dt><dd>XMLHttpRequest</dd></dl>
+          Set <b>Request Body → File</b>. Tap the File field, clear any preset value and tap <b>Select Variable</b>.
+          Choose <b>PDF</b> directly under <b>Make PDF</b> in step 1.</li>
+        <li><b>Open URLs</b> — tap <b>Select Variable</b> and choose <b>Contents of URL</b> from step 3. Save the shortcut.</li>
+      </ol>
+      <p><b>Try it over cellular</b> — turn Wi-Fi off, keep Tailscale connected and use <b>Photos → Share → Print to Home</b>.
+        On the review page, tap <b>Discard</b> for a paper-free test or choose your printer, copies and sides and tap <b>Print</b>. Drafts expire after 15 minutes.</p>
+      <details>
+        <summary>Troubleshoot the shortcut</summary>
+        <p><b>Invalid HTTP request?</b> Check that step 2 is a separate URL action and step 3 uses its output.</p>
+        <p><b>File does not match its extension?</b> Reselect the PDF from step 1 in the File field. The URL belongs only in the address field.</p>
+        <p><b>Review page won’t open?</b> Temporarily replace Open URLs with <b>Quick Look</b>. Select <b>Contents of URL</b> as its input.
+          When you see a link containing <b>#review=</b>, switch back to Open URLs with that same input.</p>
+      </details>
+    </details>
+  </section>
+  <dialog id="phone-review" aria-labelledby="phone-title">
+    <div class="phone-sheet">
+      <span class="phone-label">HOME PRINT CENTER</span>
+      <h2 id="phone-title">Print to Home</h2>
+      <p id="phone-info" role="status">Checking your PDF…</p>
+      <form id="phone-options" hidden>
+        <label>Printer<select id="phone-printer" required></select></label>
+        <label>Copies<input id="phone-copies" inputmode="numeric" type="number" value="1" min="1" max="99" required></label>
+        <label>Sides<select id="phone-sides">
+          <option value="one-sided">One-sided</option>
+          <option value="two-sided-long-edge">Two-sided · long edge</option>
+          <option value="two-sided-short-edge">Two-sided · short edge</option>
+        </select></label>
+        <p class="warn" id="phone-ink">Check ink and paper before printing.</p>
+        <button id="phone-print" type="button">Print 1 copy</button>
+        <button id="phone-discard" type="button">Discard</button>
+      </form>
+      <button class="small" type="button" id="phone-close">Back to dashboard</button>
+    </div>
+  </dialog>
+  <!-- Printer status -->
+  <section class="card" id="status-card">
+    <h2>Printer status</h2>
+    <div id="status-body" class="status-body">loading…</div>
+    <button class="small" id="refresh-status">Refresh now</button>
+  </section>
+
+  <!-- Queue -->
+  <section class="card" id="queue-card">
+    <h2>Print queue <span class="muted" id="queue-name"></span></h2>
+    <div id="queue-body" class="queue-body">loading…</div>
+    <button class="small" id="refresh-queue">Refresh</button>
+  </section>
+
+  <!-- Print upload -->
+  <section class="card" id="print-card">
+    <h2>Print a document</h2>
+    <form id="print-form">
+      <label>File <input type="file" id="print-file" required
+        accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.txt"></label>
+      <label>Copies <input type="number" id="print-copies" min="1" max="99" value="1"></label>
+      <label>Sides
+        <select id="print-sides">
+          <option value="">default</option>
+          <option value="one-sided">one-sided</option>
+          <option value="two-sided-long-edge">two-sided (long edge)</option>
+          <option value="two-sided-short-edge">two-sided (short edge)</option>
+        </select>
+      </label>
+      <button type="submit" id="print-submit" disabled>Print</button>
+      <output id="print-result"></output>
+    </form>
+    <p class="hint">If submission is uncertain, check the queue before starting another job.</p>
+  </section>
+
+  <!-- Scan -->
+  <section class="card" id="scan-card" hidden>
+    <h2>Scan</h2>
+    <form id="scan-form">
+      <label>Source
+        <select id="scan-source"><option>Flatbed</option><option>ADF</option></select>
+      </label>
+      <label>Resolution (dpi)
+        <select id="scan-res">
+          <option>75</option><option>100</option><option selected>150</option>
+          <option>200</option><option>300</option><option>600</option>
+        </select></label>
+      <label>Mode
+        <select id="scan-mode"><option>Color</option><option>Gray</option></select>
+      </label>
+      <label>Format
+        <select id="scan-fmt"><option>pdf</option><option>png</option><option>jpeg</option></select>
+      </label>
+      <p class="hint">Multiple pages are combined into a PDF.</p><label>Pages <input type="number" id="scan-pages" min="1" max="20" value="1"></label>
+      <label>Title <input type="text" id="scan-title" value="scan" maxlength="80"></label>
+      <button type="submit" id="scan-submit">Scan</button>
+      <output id="scan-result"></output>
+    </form>
+  </section>
+
+  <!-- Copy -->
+  <section class="card" id="copy-card" hidden>
+    <h2>Copy</h2>
+    <form id="copy-form">
+      <label>Source
+        <select id="copy-source"><option>Flatbed</option><option>ADF</option></select>
+      </label>
+      <label>Resolution (dpi)
+        <select id="copy-res">
+          <option>100</option><option selected>200</option><option>300</option>
+        </select></label>
+      <label>Copies <input type="number" id="copy-copies" min="1" max="99" value="1"></label>
+      <label>Sides
+        <select id="copy-sides">
+          <option value="">default</option>
+          <option value="one-sided">one-sided</option>
+          <option value="two-sided-long-edge">two-sided (long edge)</option>
+        </select>
+      </label>
+      <input type="hidden" id="copy-idem">
+      <button type="submit" id="copy-submit">Copy</button>
+      <output id="copy-result"></output>
+    </form>
+    <p class="hint">If the result is uncertain, check the queue before starting another copy.</p>
+  </section>
+
+  <!-- Admin -->
+  <section class="card" id="admin-card">
+    <h2>History and storage</h2>
+    <div class="btn-row">
+      <button id="admin-status">Live status</button>
+      <button id="admin-history">History</button>
+      <button id="admin-cleanup">Run cleanup now</button>
+    </div>
+    <label>Retention (days) <input type="number" id="retention-days" min="1" max="3650" value="1"></label>
+    <button id="admin-retention" class="small">Set retention</button>
+    <div id="admin-output" class="admin-output muted"></div>
+  </section>
+
+</main>
+
+<footer class="muted">Home Print Center — self-hosted, Tailscale-only. Documents are sent to the selected printer.</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>

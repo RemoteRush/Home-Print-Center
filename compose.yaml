@@ -1,0 +1,58 @@
+name: home-print-center-community
+
+services:
+  print-center:
+    build:
+      context: ./app
+      args:
+        WITH_SCAN: "${HPC_WITH_SCAN:-0}"
+    restart: unless-stopped
+    ports:
+      - "${HPC_BIND_IP4:?Run setup first}:${HPC_PORT:-8784}:8084"
+    environment:
+      CUPS_SERVER: /run/cups/cups.sock
+      HPC_QUEUES: "${HPC_QUEUES:?Select at least one queue}"
+      HPC_IPP_HOSTS: "${HPC_IPP_HOSTS:-}"
+      HPC_ESCL_URL: "${HPC_ESCL_URL:-}"
+      HPC_BIND_IP4: "${HPC_BIND_IP4:?Run setup first}"
+      HPC_PORT: "${HPC_PORT:-8784}"
+      HPC_DOC_RETENTION_DAYS: "${HPC_DOC_RETENTION_DAYS-1}"
+      MALLOC_ARENA_MAX: "2"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - state:/data
+      - type: bind
+        # Resolve each new socket in the same runtime directory.
+        source: /run/cups
+        target: /run/cups
+        read_only: true
+        bind:
+          create_host_path: false
+    user: "1000:1000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+      # Mask CUPS local authentication files even for matching numeric UIDs.
+      - /run/cups/certs:size=64k,mode=0000,nosuid,nodev,noexec
+    mem_limit: 96m
+    cpus: 2.0
+    pids_limit: 48
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.py"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  state:

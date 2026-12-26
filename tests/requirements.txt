@@ -1,0 +1,4 @@
+-r ../app/requirements.txt
+-r ../app/scan-requirements.txt
+httpx2==2.18.2
+PyYAML==6.0.5

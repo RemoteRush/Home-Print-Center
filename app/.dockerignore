@@ -1,0 +1,6 @@
+*
+!*.py
+!requirements.txt
+!scan-requirements.txt
+!static/
+!static/**

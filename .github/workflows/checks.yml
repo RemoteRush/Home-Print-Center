@@ -1,0 +1,54 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up isolated test tools
+        run: |
+          python3.12 -m venv .venv
+          .venv/bin/python -m pip install -r tests/requirements.txt playwright==1.66.1
+          .venv/bin/python -m pip check
+          .venv/bin/python -m playwright install --with-deps chromium
+      - name: Exercise queues, setup, uploads and UI
+        run: |
+          node --check app/static/app.js
+          .venv/bin/python -IB -m unittest discover -s tests
+          .venv/bin/python -IB tests/browser_smoke.py
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        scanner: ["0", "1"]
+    env:
+      HPC_BIND_IP4: "100.64.0.10"
+      HPC_QUEUES: Office,Studio
+      HPC_WITH_SCAN: "${{ matrix.scanner }}"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate Compose and build without host devices
+        run: |
+          docker compose config -q
+          docker build --build-arg WITH_SCAN="$HPC_WITH_SCAN" -t hpc-test app
+          docker run --rm --network none --cap-drop ALL --read-only --tmpfs /tmp --memory 96m \
+            -e HPC_QUEUES -e HPC_BIND_IP4 -e HPC_WITH_SCAN -e PYTHONDONTWRITEBYTECODE=1 \
+            hpc-test python -c 'import os, shutil, server, importlib.util as u
+          assert os.getuid() != 0
+          assert all(shutil.which(c) for c in ("lp","lpstat","cancel"))
+          scan = os.environ["HPC_WITH_SCAN"] == "1"
+          assert bool(shutil.which("scanimage")) == scan
+          assert bool(u.find_spec("pypdf")) == scan'
+      - name: Exercise HTTP draft uploads under the container memory limit
+        run: |
+          docker run --rm -i --network none --cap-drop ALL --read-only --security-opt no-new-privileges \
+            --tmpfs /tmp:size=40m,mode=1777 --memory 96m \
+            hpc-test python -B - < tests/http_draft_check.py
