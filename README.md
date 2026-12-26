@@ -98,6 +98,14 @@ The dashboard runs one Python worker with SQLite and static HTML, CSS and JavaSc
 
 ## Updating from GitHub
 
+Select **Check for updates** in the dashboard header for the installed and latest
+Git revisions and [release notes](CHANGELOG.md). The check runs on demand.
+Successful results are cached for five minutes, failures for one minute.
+Build from a clean Git checkout with `scripts/manage.py start` to embed the
+revision. Archives and unmarked builds show an unknown installed version.
+A different revision can also mean a fork or a local commit. Use the CLI
+check below to verify fast-forward compatibility before installing.
+
 Use one checkout per deployment. Run these commands in the repository root.
 Only update from an origin you trust. The updater runs code from its main branch.
 For a standard installation omit `--production` from both commands.

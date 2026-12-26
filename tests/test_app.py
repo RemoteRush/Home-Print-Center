@@ -32,6 +32,41 @@ class API(unittest.TestCase):
         self.client = self.enterContext(TestClient(s.app,base_url='http://100.64.0.10:8784',headers={'Origin':'http://100.64.0.10:8784'}))
         self.key={'X-Idempotency-Key':'example-job'}
 
+    def test_version_check(self):
+        path = "/api/updates/check"
+        with (patch.object(s.updates, "_cache", None),
+              patch.dict(os.environ, HPC_REVISION="a"*40, HPC_DEPLOYMENT="home-print-center-production"),
+              patch.object(s.updates.http.client, "HTTPSConnection") as https):
+            conn = https.return_value
+            reply = conn.getresponse.return_value
+            reply.status = 200
+            reply.read.return_value = b"b"*40
+            self.assertIn(self.client.get(path).status_code, (404, 405))
+            self.assertEqual(self.client.post(path, json={}, headers={"Origin":"https://outside.invalid"}).status_code, 403)
+            https.assert_not_called()
+            for _ in range(2):
+                self.assertEqual(self.client.post(path, json={}).json(),
+                                 {"installed":"a"*40, "latest":"b"*40, "production":True})
+            https.assert_called_once_with("api.github.com", timeout=5)
+            conn.request.assert_called_once()
+            self.assertEqual(conn.request.call_args.args, ("GET", "/repos/RemoteRush/Home-Print-Center/commits/main"))
+            conn.close.assert_called_once()
+
+    def test_version_failure(self):
+        with (patch.object(s.updates, "_cache", None),
+              patch.dict(os.environ, HPC_REVISION="unknown"),
+              patch.object(s.updates.http.client, "HTTPSConnection") as https):
+            conn = https.return_value
+            conn.getresponse.return_value.status = 200
+            conn.getresponse.return_value.read.return_value = b"invalid"
+            self.assertIsNone(s.updates.github_head())
+            conn.getresponse.return_value.status = 302
+            self.assertIsNone(s.updates.github_head())
+            conn.request.side_effect = TimeoutError()
+            self.assertIsNone(s.updates.check()["latest"])
+            self.assertIsNone(s.updates.check()["installed"])
+            self.assertEqual(conn.request.call_count, 3)
+
     def test_no_login(self):
         self.run.side_effect=None
         self.run.return_value=subprocess.CompletedProcess([],0,'','')

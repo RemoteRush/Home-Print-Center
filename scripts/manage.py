@@ -165,6 +165,15 @@ def run(action, *, production=False):
         raise ValueError("Use the local Docker daemon")
     env["DOCKER_CONTEXT"] = "default"
     env.update(cfg)
+    if action == "start" and (ROOT / ".git").exists():
+        try:
+            revision = subprocess.check_output(
+                ["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT, text=True, timeout=5
+            ).strip()
+            if not subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, timeout=5):
+                env["HPC_REVISION"] = revision
+        except (OSError, subprocess.SubprocessError):
+            print("Git revision unavailable. Dashboard will show an unknown version.")
     cmd = ["docker", "compose", "--project-name", project, "--env-file", str(config),
            "-f", str(ROOT / "compose.yaml")]
     result = subprocess.check_output(cmd + ["config", "--format", "json"], cwd=ROOT, env=env,

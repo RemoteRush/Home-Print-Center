@@ -1,5 +1,11 @@
 # Home Print Center progress
 
+## Dashboard updates
+
+The header now offers an on-demand GitHub revision check. Tests cover same-origin
+requests, bounded responses, caching, offline states and desktop and mobile dialogs.
+A server upgrade is needed once to install this feature.
+
 ## Public preview
 
 - Linux single-printer testing covered CUPS printing, flatbed PDF scanning,

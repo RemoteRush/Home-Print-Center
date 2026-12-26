@@ -17,9 +17,11 @@ COPY healthcheck.py /usr/local/bin/healthcheck.py
 RUN chmod 0755 /usr/local/bin/healthcheck.py
 
 COPY ipp_client.py ./
-COPY guard.py devices.py server.py ./
+COPY guard.py devices.py updates.py server.py ./
 COPY static/ ./static/
 
+ARG HPC_REVISION=
+ENV HPC_REVISION=${HPC_REVISION}
 USER appuser
 EXPOSE 8084
 

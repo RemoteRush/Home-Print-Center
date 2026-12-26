@@ -89,7 +89,14 @@ class Setup(unittest.TestCase):
                   patch.object(subprocess, "run") as deploy):
                 for ip in ("0.0.0.0", IP):
                     ports = [{"host_ip":ip, "target":8084, "published":"8784"}]
-                    render.return_value = json.dumps({"services":{"print-center":{"ports":ports, "environment":{"HPC_DOC_RETENTION_DAYS":"1"}}}})
+                    model = json.dumps({"services":{"print-center":{"ports":ports, "environment":{"HPC_DOC_RETENTION_DAYS":"1"}}}})
+                    def response(cmd, **kwargs):
+                        if cmd[:2] == ["git", "rev-parse"]:
+                            return "a"*40
+                        if cmd[:2] == ["git", "status"]:
+                            return b""
+                        return model
+                    render.side_effect = response
                     if ip != IP:
                         with self.assertRaises(ValueError):
                             manage.run("start")
@@ -100,6 +107,8 @@ class Setup(unittest.TestCase):
                         manage.run("start")
                         deploy.assert_called_once()
                         self.assertEqual(deploy.call_args.kwargs["env"]["HPC_QUEUES"], "Office")
+                        if (manage.ROOT / ".git").exists():
+                            self.assertEqual(deploy.call_args.kwargs["env"]["HPC_REVISION"], "a"*40)
 
     def test_production_selection(self):
         with (patch.object(manage, "discover", return_value=(IP, PRINTERS)),

@@ -14,6 +14,14 @@ Restrict the chosen TCP port in Tailscale to specific trusted peers. Review exis
 - The service runs as a non-root user with a read-only root filesystem, dropped capabilities, a bounded temporary filesystem and no Docker socket. Keep one worker and one replica. Job serialization and the draft cap assume a single process.
 - File checks reject obvious format errors. They do not certify content. Keep printer filters, SANE, dependencies and the host updated. A trusted client can still exhaust storage or consume paper and ink.
 
+## Update checks
+
+The dashboard contacts GitHub only when someone requests a version check.
+The server sends a fixed HTTPS request for the public main commit. GitHub
+sees the server's outbound IP. The request contains no local revision, queue
+information, document data or credentials. Release notes open separately in
+the browser. The dashboard cannot install updates or control Docker.
+
 ## Data handling
 
 Draft uploads expire after 15 minutes and are periodically cleaned. Treat review links as private. Confirmed files, scans, names and job records remain in the private volume. The default retention is one day, configurable in the dashboard. Cleanup runs at startup, every six hours and on request. Job keys suppress repeats while records exist. A new upload is a new request. CUPS, browsers, printers and backups have separate retention.

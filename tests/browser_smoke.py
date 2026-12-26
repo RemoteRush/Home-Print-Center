@@ -11,6 +11,7 @@ static = root / "app/static"
 
 def smoke(browser, mobile):
     posts = []
+    checks = []
     errors = []
     page = browser.new_page(viewport={"width": 390 if mobile else 1120, "height": 844},
                             is_mobile=mobile, has_touch=mobile, service_workers="block",
@@ -25,6 +26,11 @@ def smoke(browser, mobile):
         if path in ("", "style.css", "app.js"):
             return r.fulfill(path=str(static / (path or "index.html")))
         queue = r.request.headers.get("x-hpc-queue")
+        if path == "api/updates/check":
+            assert r.request.method == "POST"
+            checks.append(path)
+            return r.fulfill(json={"installed": "a"*40, "latest": ["b"*40, "a"*40, None][len(checks)-1],
+                                   "production": True})
         if r.request.method == "POST":
             posts.append((path, queue))
         mock = {
@@ -49,6 +55,16 @@ def smoke(browser, mobile):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if not mobile and os.getenv("HPC_SCREENSHOT"):
         page.screenshot(path=str(root / "docs/dashboard.png"), full_page=True)
+    assert not checks
+    for i, text in enumerate(["different version", "up to date", "Try again"]):
+        page.get_by_role("button", name="Check for updates").click()
+        page.locator("#updates").get_by_text(text, exact=False).wait_for()
+        assert page.locator("#update-help").is_visible() == (i == 0)
+        assert page.locator("#updates").evaluate("el => el.scrollWidth <= el.clientWidth")
+        if i == 0:
+            assert "--production" in page.locator("#update-command").inner_text()
+            assert page.locator("#update-notes").get_attribute("href").endswith("/CHANGELOG.md")
+        page.locator("#update-close").click()
     page.select_option("#printer","Studio")
     page.get_by_text("(Studio)",exact=True).wait_for()
     page.goto(base + "#iphone")

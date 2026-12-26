@@ -405,3 +405,41 @@ async function startDashboard() {
   reviewPhone();
 }
 startDashboard();
+
+/* An explicit check never installs anything or grants the web app Docker access. */
+const updates = $("#updates");
+$("#update-close").onclick = () => updates.close();
+$("#check-updates").onclick = async function () {
+  const status = $("#update-status");
+  const notes = $("#update-notes");
+  const repo = "https://github.com/RemoteRush/Home-Print-Center";
+  const version = value => typeof value === "string" && /^[a-f0-9]{40}$/.test(value) ? value : "";
+  this.disabled = true;
+  $("#update-help").hidden = true;
+  $("#installed-version").textContent = $("#latest-version").textContent = "…";
+  status.textContent = "Checking GitHub…";
+  notes.href = repo + "/blob/main/CHANGELOG.md";
+  updates.showModal();
+  try {
+    const result = await api("/api/updates/check", {method:"POST", body:"{}", signal:globalThis.AbortSignal?.timeout?.(12000)});
+    const installed = version(result.body?.installed);
+    const latest = version(result.body?.latest);
+    $("#installed-version").textContent = installed.slice(0, 12) || "Unknown";
+    $("#latest-version").textContent = latest.slice(0, 12) || "Unavailable";
+    if (!result.ok || !latest) {
+      status.textContent = "Couldn’t check for updates. Try again in a minute.";
+    } else if (!installed) {
+      status.textContent = "This build has no Git revision. Run the server updater with --check to compare versions.";
+    } else if (installed === latest) {
+      status.textContent = "You’re up to date.";
+    } else {
+      status.textContent = "A different version is available on GitHub.";
+      $("#update-command").textContent = "python3 -IB scripts/update.py" + (result.body.production ? " --production" : "");
+      $("#update-help").hidden = false;
+    }
+  } catch {
+    status.textContent = "Couldn’t reach Home Print Center. Try again.";
+  } finally {
+    this.disabled = false;
+  }
+};

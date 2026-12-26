@@ -11,9 +11,29 @@
   <h1><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/></svg> Home Print Center</h1>
   <div class="header-right">
     <span id="conn-state" class="badge">connecting…</span>
+    <button id="check-updates" class="small" title="Check GitHub for updates" aria-haspopup="dialog">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a9 9 0 0 0-16 1M20 3v5h-5M4 17a9 9 0 0 0 16-1M4 21v-5h5"/></svg>Check for updates
+    </button>
     <button id="theme-toggle" title="Toggle light/dark" aria-label="Change theme">◐</button>
   </div>
 </header>
+
+<dialog id="updates" aria-labelledby="update-title">
+  <div class="update-heading">
+    <h2 id="update-title">Software updates</h2>
+    <button id="update-close" aria-label="Close updates" autofocus>×</button>
+  </div>
+  <p id="update-status" role="status"></p>
+  <dl class="versions">
+    <dt>Installed</dt><dd id="installed-version"></dd>
+    <dt>GitHub · main</dt><dd id="latest-version"></dd>
+  </dl>
+  <div id="update-help" hidden>
+    <p>Back up your data, then run this in the project folder on your server between jobs.</p>
+    <code id="update-command"></code>
+  </div>
+  <a id="update-notes" target="_blank" rel="noopener noreferrer">View release notes ↗</a>
+</dialog>
 
 <main>
   <section class="card destination">

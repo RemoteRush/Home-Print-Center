@@ -41,6 +41,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import ipp_client
+import updates
 
 # --- configuration (deployment settings) -------------------
 DATA = Path(os.environ.get("HPC_DATA_DIR", "/data"))
@@ -497,6 +498,11 @@ def health() -> Response:
             "queue_present": queue_ok, "queue": destination()}
     return Response(content=json.dumps(body), media_type="application/json",
                     status_code=200 if body["ok"] else 503)
+
+
+@app.post("/api/updates/check")
+def check_updates():
+    return updates.check()
 
 
 @app.get("/api/devices")

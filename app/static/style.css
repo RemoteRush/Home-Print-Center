@@ -163,3 +163,16 @@ button {overflow-wrap:anywhere}
   #queue-body,#status-body {width:100%;flex:1}}
 @media(prefers-color-scheme:dark){:root[data-theme="auto"] button:not(#theme-toggle,#phone-close,#phone-discard) {color:#101418}}
 [data-theme="dark"] button:not(#theme-toggle,#phone-close,#phone-discard) {color:#101418}
+
+#check-updates {display:inline-flex;align-items:center;gap:6px;font-weight:600;padding:8px 12px}
+#updates {width:min(26rem,92vw);padding:20px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--fg);box-shadow:0 15px 60px #0003}
+#updates::backdrop {background:#07192977}
+.update-heading {display:flex;align-items:center;justify-content:space-between}
+.update-heading h2 {font-size:1.1rem;margin:0}
+#updates #update-close {color:var(--fg);background:var(--bg);font-size:1.3rem;padding:0;width:34px;height:34px}
+.versions {display:grid;grid-template-columns:auto 1fr;padding:14px;gap:10px;background:var(--bg);border-radius:10px}
+.versions dt {color:var(--muted)}
+.versions dd {margin:0;text-align:right;font-family:monospace}
+#update-command {display:block;background:var(--bg);padding:10px;margin-bottom:16px;overflow-wrap:anywhere;user-select:all}
+#update-notes {color:var(--accent);font-weight:600}
+@media(max-width:520px){.header-right {width:100%} #check-updates {margin-left:auto}}

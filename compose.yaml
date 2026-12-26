@@ -5,11 +5,13 @@ services:
     build:
       context: ./app
       args:
+        HPC_REVISION: "${HPC_REVISION:-}"
         WITH_SCAN: "${HPC_WITH_SCAN:-0}"
     restart: unless-stopped
     ports:
       - "${HPC_BIND_IP4:?Run setup first}:${HPC_PORT:-8784}:8084"
     environment:
+      HPC_DEPLOYMENT: "${COMPOSE_PROJECT_NAME}"
       CUPS_SERVER: /run/cups/cups.sock
       HPC_QUEUES: "${HPC_QUEUES:?Select at least one queue}"
       HPC_IPP_HOSTS: "${HPC_IPP_HOSTS:-}"
